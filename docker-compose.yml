@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: trajectoryforge
+      POSTGRES_USER: trajectoryforge
+      POSTGRES_PASSWORD: trajectoryforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trajectoryforge -d trajectoryforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://trajectoryforge:trajectoryforge@db:5432/trajectoryforge
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    shm_size: 1gb
+
+volumes:
+  postgres_data:
