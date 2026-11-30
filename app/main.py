@@ -73,6 +73,7 @@ def create_dataset(filters: DatasetInput, db: Session = Depends(get_db)):
             "fingerprint": row.fingerprint,
             "steps": row.payload["steps"],
             "returns": row.payload["returns"],
+            "gamma": row.payload["gamma"],
             "total_reward": row.total_reward,
             "length": row.length,
             "metadata": row.payload["metadata"],
@@ -109,4 +110,3 @@ def get_dataset(version: str, db: Session = Depends(get_db)):
         "metadata": dataset.metadata_json,
         "records": dataset.manifest,
     }
-}
