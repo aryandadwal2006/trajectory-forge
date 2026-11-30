@@ -47,13 +47,12 @@ def validate_trajectory(record):
 
 def prepare_trajectory(record):
     rewards = torch.tensor([step["reward"] for step in record["steps"]], dtype=torch.float64)
-    discounts = torch.pow(
-        torch.tensor(record["gamma"], dtype=torch.float64),
-        torch.arange(len(rewards), dtype=torch.float64),
-    )
-    returns = torch.flip(
-        torch.cumsum(torch.flip(rewards * discounts, dims=[0]), dim=0), dims=[0]
-    ) / discounts
+    gamma = torch.tensor(record["gamma"], dtype=torch.float64)
+    returns = torch.empty_like(rewards)
+    running = torch.zeros((), dtype=torch.float64)
+    for index in range(len(rewards) - 1, -1, -1):
+        running = rewards[index] + gamma * running
+        returns[index] = running
     payload = dict(record)
     payload["steps"] = [step if isinstance(step, dict) else step.model_dump() for step in record["steps"]]
     payload["returns"] = returns.tolist()
@@ -62,7 +61,7 @@ def prepare_trajectory(record):
 
 
 def fingerprint_trajectory(record):
-    content = {"task": record["task"], "steps": record["steps"]}
+    content = {"task": record["task"], "steps": record["steps"], "gamma": record["gamma"]}
     encoded = json.dumps(content, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(encoded.encode()).hexdigest()
 
